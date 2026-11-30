@@ -4,6 +4,7 @@ import GeneratorPage from '../views/GeneratorPage.vue'
 import UploadLogPage from '../views/UploadLogPage.vue'
 import AnomalyResultsPage from '../views/AnomalyResultsPage.vue'
 import LandingPage from '../views/LandingPage.vue'
+import DosenPage from '../views/DosenPage.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -31,6 +32,25 @@ const router = createRouter({
       path: '/vote',
       name: 'VotePage',
       component: VotePage,
+      // QR booth yang sama dipakai dosen: kalau HP ini sudah login sebagai dosen
+      // (PIN tersimpan), scan QR langsung membuka form penilaian tenant tsb.
+      beforeEnter: (to) => {
+        let dosenPin = null
+        try {
+          dosenPin = localStorage.getItem('dosenPin')
+        } catch {
+          dosenPin = null
+        }
+        if (dosenPin && to.query.tenant) {
+          return { path: '/dosen', query: { tenant: to.query.tenant } }
+        }
+        return true
+      },
+    },
+    {
+      path: '/dosen',
+      name: 'DosenPage',
+      component: DosenPage,
     },
     {
       path: '/generate',

@@ -27,6 +27,18 @@
             </div>
           </div>
 
+          <RouterLink
+            v-if="selectedTenant"
+            class="dosen-cta"
+            :to="{ path: '/dosen', query: { tenant: selectedTenant.tenant_id } }"
+          >
+            <span class="dosen-cta-text">
+              <span class="dosen-cta-kicker">Khusus dosen penilai KWU</span>
+              <strong>Nilai booth {{ selectedTenant.nama_tenant }}</strong>
+            </span>
+            <span class="dosen-cta-arrow" aria-hidden="true">→</span>
+          </RouterLink>
+
           <div v-else-if="tenantNotFound" class="notice warning">
             Tenant untuk kode <code>{{ tenantId }}</code> tidak ditemukan.
           </div>
@@ -498,6 +510,68 @@ h1 {
   font-weight: 800;
   font-size: 1.05rem;
   padding: 0.8rem 0.95rem;
+}
+
+.dosen-cta {
+  margin-top: 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background: var(--teal);
+  color: #fff4d5;
+  border-radius: 14px;
+  padding: 0.85rem 1rem;
+  text-decoration: none;
+  box-shadow: 0 4px 0 var(--teal-dark);
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.dosen-cta:hover,
+.dosen-cta:focus-visible {
+  color: #fff;
+  background: var(--teal-dark);
+}
+
+.dosen-cta:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--teal-dark);
+}
+
+.dosen-cta:focus-visible {
+  outline: 3px solid var(--mustard);
+  outline-offset: 2px;
+}
+
+.dosen-cta-text {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.dosen-cta-kicker {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mustard);
+}
+
+.dosen-cta strong {
+  font-size: 1.05rem;
+}
+
+.dosen-cta-arrow {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--mustard);
+  color: var(--teal-dark);
+  font-weight: 900;
+  font-size: 1.2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .vote-btn:disabled {
