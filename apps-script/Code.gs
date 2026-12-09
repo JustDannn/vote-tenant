@@ -20,6 +20,9 @@ const PENILAIAN_SHEET = 'Penilaian'
 const REKAP_DOSEN_SHEET = 'Rekap Dosen'
 const PERINGKAT_DOSEN_SHEET = 'Peringkat Dosen'
 const PROGRESS_DOSEN_SHEET = 'Progress Dosen'
+const GRAFIK_DOSEN_SHEET = 'Grafik Dosen'
+const GRAFIK_FAVORIT_SHEET = 'Grafik Favorit'
+const TOP_N = 10
 const PLACEHOLDER_DOSEN = 5
 const MAX_PIN_FAILS = 50 // per jendela waktu di bawah, untuk semua percobaan PIN salah
 const PIN_FAIL_WINDOW_SECONDS = 300
@@ -133,6 +136,7 @@ function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('TMD')
     .addItem('Bangun ulang rekap dosen', 'rebuildDosenRekap')
+    .addItem('Bangun ulang grafik', 'rebuildGrafik')
     .addToUi()
 }
 
@@ -191,7 +195,7 @@ function setup() {
   const rekap = ss.getSheetByName(REKAP_SHEET) || ss.insertSheet(REKAP_SHEET)
   rekap.clear()
   rekap.getRange(1, 1, 1, 4).setValues([['tenant_id', 'nama_tenant', 'booth', 'jumlah_vote']]).setFontWeight('bold')
-  const rows = TENANTS.map((t, i) => [t[0], t[1], t[2], `=COUNTIF(${VOTES_SHEET}!E:E, A${i + 2})`])
+  const rows = TENANTS.map((t, i) => [t[0], t[1], t[2], `=COUNTIF(${VOTES_SHEET}!E:E; A${i + 2})`])
   rekap.getRange(2, 1, rows.length, 4).setValues(rows)
   rekap.setFrozenRows(1)
   rekap.autoResizeColumns(1, 4)
@@ -391,6 +395,9 @@ function getPenilaianSheet() {
 /**
  * Bangun ulang sheet Rekap Dosen, Peringkat Dosen, dan Progress Dosen dari daftar di sheet Dosen.
  * Hanya menulis rumus; data mentah di sheet Penilaian tidak disentuh.
+ *
+ * Rumus pakai `;` sebagai pemisah argumen: locale Sheet = Indonesia, rumus ber-`,` jadi #ERROR!.
+ * Jangan pakai array literal {..} (pemisah kolomnya ikut locale); pakai HSTACK/VSTACK.
  */
 function rebuildDosenRekap() {
   const ss = SpreadsheetApp.getActiveSpreadsheet()
@@ -422,12 +429,12 @@ function rebuildDosenRekap() {
     const r = i + 2
     const cells = dosen.map(
       (d) =>
-        `=IF(COUNTIFS(${P}!$B:$B, ${dosenIdRef(d)}, ${P}!$D:$D, $A${r})=0, "", ` +
-        `SUMIFS(${P}!$${skorCol}:$${skorCol}, ${P}!$B:$B, ${dosenIdRef(d)}, ${P}!$D:$D, $A${r}))`
+        `=IF(COUNTIFS(${P}!$B:$B; ${dosenIdRef(d)}; ${P}!$D:$D; $A${r})=0; ""; ` +
+        `SUMIFS(${P}!$${skorCol}:$${skorCol}; ${P}!$B:$B; ${dosenIdRef(d)}; ${P}!$D:$D; $A${r}))`
     )
     const cnt = nD ? `=COUNT(${dL}${r}:${lL}${r})` : 0
-    const avg = nD ? `=IF(COUNT(${dL}${r}:${lL}${r})=0, "", ROUND(AVERAGE(${dL}${r}:${lL}${r}), 2))` : ''
-    const rank = `=IF(${avgL}${r}="", "", RANK(${avgL}${r}, $${avgL}$2:$${avgL}$${nT + 1}))`
+    const avg = nD ? `=IF(COUNT(${dL}${r}:${lL}${r})=0; ""; ROUND(AVERAGE(${dL}${r}:${lL}${r}); 2))` : ''
+    const rank = `=IF(${avgL}${r}=""; ""; RANK(${avgL}${r}; $${avgL}$2:$${avgL}$${nT + 1}))`
     return [t[0], t[1], t[2]].concat(cells, [cnt, avg, rank])
   })
   rekap.getRange(2, 1, rows.length, header.length).setValues(rows)
@@ -452,7 +459,7 @@ function rebuildDosenRekap() {
   const R = `'${REKAP_DOSEN_SHEET}'`
   const rr = (col) => `${R}!${columnLetter(col)}2:${columnLetter(col)}${nT + 1}`
   rank.getRange('A2').setFormula(
-    `=IFERROR(SORT(FILTER({${rr(rankCol)}, ${rr(1)}, ${rr(2)}, ${rr(3)}, ${rr(avgCol)}, ${rr(cntCol)}}, ${rr(avgCol)}<>""), 1, TRUE), "Belum ada penilaian")`
+    `=IFERROR(SORT(FILTER(HSTACK(${[rankCol, 1, 2, 3, avgCol, cntCol].map(rr).join('; ')}); ${rr(avgCol)}<>""); 1; TRUE); "Belum ada penilaian")`
   )
   rank.getRange(2, 5, nT, 1).setNumberFormat('0.00')
   rank.getRange('H1').setValue('Catatan: peringkat final baru adil kalau semua dosen sudah menilai (lihat kolom jumlah_dosen_menilai).')
@@ -474,8 +481,8 @@ function rebuildDosenRekap() {
       `=${dosenNamaRef(d)}`,
       `=COUNT(${dCol(i)})`,
       `=${nT}-C${r}`,
-      `=SPARKLINE(C${r}, {"charttype","bar";"max",${nT};"color1","#0d6b6b"})`,
-      `=IF(D${r}=0, "✅ Semua tenant sudah dinilai", TEXTJOIN(", ", TRUE, IFERROR(FILTER(${idsR}&" "&${namesR}, ${dCol(i)}=""), "")))`,
+      `=SPARKLINE(C${r}; VSTACK(HSTACK("charttype"; "bar"); HSTACK("max"; ${nT}); HSTACK("color1"; "#0d6b6b")))`,
+      `=IF(D${r}=0; "✅ Semua tenant sudah dinilai"; TEXTJOIN(", "; TRUE; IFERROR(FILTER(${idsR}&" "&${namesR}; ${dCol(i)}=""); "")))`,
     ]
   })
   if (sumRows.length) prog.getRange(2, 1, sumRows.length, sumHeader.length).setValues(sumRows)
@@ -490,7 +497,7 @@ function rebuildDosenRekap() {
   prog.getRange(mStart, 1, 1, mHeader.length).setValues([mHeader]).setFontWeight('bold').setBackground('#0d6b6b').setFontColor('#ffffff')
   const mRows = TENANTS.map((t, i) => {
     const rr2 = i + 2
-    const marks = dosen.map((d, j) => `=IF(${R}!${columnLetter(firstD + j)}${rr2}="", "✗", "✓")`)
+    const marks = dosen.map((d, j) => `=IF(${R}!${columnLetter(firstD + j)}${rr2}=""; "✗"; "✓")`)
     return [t[0], t[1], t[2]].concat(marks, [`=${R}!${columnLetter(cntCol)}${rr2}`])
   })
   prog.getRange(mStart + 1, 1, nT, mHeader.length).setValues(mRows)
@@ -503,6 +510,98 @@ function rebuildDosenRekap() {
     ])
   }
   prog.setFrozenRows(1)
+
+  rebuildGrafik() // kolom Rekap Dosen bergeser kalau jumlah dosen berubah
+}
+
+// ---------------------------------------------------------------- grafik
+
+/**
+ * Tab "Grafik Dosen" dan "Grafik Favorit": tabel bantu berisi rumus (kolom L dst.) + chart.
+ * Chart ikut berubah sendiri saat data masuk; data mentah tidak disentuh.
+ */
+function rebuildGrafik() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet()
+  const nD = readDosen().length
+  const last = TENANTS.length + 1
+  const DATA_COL = 12 // kolom L, di kanan chart
+  const topN = (nama, nilai, syarat, kosong) =>
+    `=ARRAYFORMULA(IFERROR(ARRAY_CONSTRAIN(SORT(FILTER(HSTACK(${nama}; ${nilai}); ${syarat}); 2; FALSE); ${TOP_N}; 2); HSTACK("${kosong}"; 0)))`
+
+  // ---- Grafik Favorit (vote pengunjung); disisipkan dulu supaya Grafik Dosen jadi tab pertama
+  const fav = resetChartSheet(ss, GRAFIK_FAVORIT_SHEET)
+  writeTitle(fav, `="Tenant favorit pengunjung · total vote masuk: "&COUNTA(${VOTES_SHEET}!E2:E)`)
+  const rekapNama = `${REKAP_SHEET}!B2:B${last}`
+  const rekapVote = `${REKAP_SHEET}!D2:D${last}`
+  fav.getRange(1, DATA_COL, 1, 2).setValues([['tenant', 'jumlah vote']]).setFontWeight('bold')
+  fav.getRange(2, DATA_COL).setFormula(topN(rekapNama, rekapVote, `${rekapVote}>0`, 'Belum ada vote'))
+  fav.setColumnWidth(DATA_COL, 260)
+  addBarChart(fav, fav.getRange(1, DATA_COL, TOP_N + 1, 2), 3, `Top ${TOP_N} tenant favorit`, 520, {
+    colors: ['#c2410c'],
+    legend: { position: 'none' },
+    hAxis: { minValue: 0, maxValue: 4 }, // supaya sumbu tidak pecahan saat vote masih sedikit
+    series: { 0: { dataLabel: 'value' } },
+  })
+
+  // ---- Grafik Dosen (penilaian booth)
+  if (!nD) return
+  const dosenSheet = resetChartSheet(ss, GRAFIK_DOSEN_SHEET)
+  writeTitle(dosenSheet, `="Penilaian dosen · masuk "&COUNTA(${PENILAIAN_SHEET}!B2:B)&" dari ${nD * TENANTS.length}"`)
+  const rek = (col) => `'${REKAP_DOSEN_SHEET}'!${columnLetter(col)}2:${columnLetter(col)}${last}`
+  const cntCol = 4 + nD // sama dengan layout di rebuildDosenRekap
+  const avgCol = cntCol + 1
+  dosenSheet.getRange(1, DATA_COL, 1, 2).setValues([['tenant (jumlah dosen)', 'rata-rata skor']]).setFontWeight('bold')
+  dosenSheet.getRange(2, DATA_COL).setFormula(
+    topN(`${rek(2)}&" ("&${rek(cntCol)}&"/${nD} dosen)"`, rek(avgCol), `${rek(avgCol)}<>""`, 'Belum ada penilaian')
+  )
+  dosenSheet.getRange(2, DATA_COL + 1, TOP_N, 1).setNumberFormat('0.00')
+  addBarChart(dosenSheet, dosenSheet.getRange(1, DATA_COL, TOP_N + 1, 2), 3, `Top ${TOP_N} tenant menurut dosen (skor 1–5)`, 520, {
+    colors: ['#008c82'],
+    legend: { position: 'none' },
+    hAxis: { minValue: 0, maxValue: 5, format: '0' },
+    series: { 0: { dataLabel: 'value' } },
+  })
+
+  const progRow = TOP_N + 4
+  const P = `'${PROGRESS_DOSEN_SHEET}'`
+  dosenSheet.getRange(progRow, DATA_COL, 1, 3).setValues([['dosen', 'sudah dinilai', 'belum']]).setFontWeight('bold')
+  dosenSheet.getRange(progRow + 1, DATA_COL).setFormula(
+    `=ARRAYFORMULA(HSTACK(REGEXEXTRACT(${P}!B2:B${nD + 1}; "^[^,]+"); ${P}!C2:D${nD + 1}))`
+  )
+  dosenSheet.setColumnWidth(DATA_COL, 260)
+  addBarChart(dosenSheet, dosenSheet.getRange(progRow, DATA_COL, nD + 1, 3), 30, `Progres tiap dosen (dari ${TENANTS.length} tenant)`, 360, {
+    colors: ['#008c82', '#e1e0d9'],
+    legend: { position: 'top' },
+    isStacked: true,
+    hAxis: { minValue: 0, maxValue: TENANTS.length },
+  })
+}
+
+/** Tab grafik: ambil atau buat di posisi paling depan, lalu kosongkan termasuk chart lama. */
+function resetChartSheet(ss, name) {
+  const sheet = ss.getSheetByName(name) || ss.insertSheet(name, 0)
+  sheet.getCharts().forEach((c) => sheet.removeChart(c))
+  sheet.clear()
+  return sheet
+}
+
+function writeTitle(sheet, formula) {
+  sheet.getRange('A1').setFormula(formula).setFontWeight('bold').setFontSize(14)
+  sheet.getRange('A2').setValue('Update otomatis. Angka sumber grafik ada di kolom L.').setFontColor('#666666')
+}
+
+function addBarChart(sheet, range, row, title, height, options) {
+  const builder = sheet
+    .newChart()
+    .setChartType(Charts.ChartType.BAR)
+    .addRange(range)
+    .setNumHeaders(1)
+    .setPosition(row, 1, 0, 0)
+    .setOption('title', title)
+    .setOption('width', 960)
+    .setOption('height', height)
+  Object.keys(options).forEach((key) => builder.setOption(key, options[key]))
+  sheet.insertChart(builder.build())
 }
 
 function resetSheet(ss, name) {
