@@ -27,6 +27,7 @@ const PLACEHOLDER_DOSEN = 5
 const MAX_PIN_FAILS = 50 // per jendela waktu di bawah, untuk semua percobaan PIN salah
 const PIN_FAIL_WINDOW_SECONDS = 300
 const MAX_CATATAN = 500
+const PIN_LENGTH = 4 // PIN dosen maksimal 4 digit; karakter setelahnya diabaikan
 
 // Sumber: "Indikator Penilaian Booth TMD 2026 - 2.xlsx". Urutan = urutan array `scores`.
 const RUBRIC = [
@@ -298,7 +299,8 @@ function authenticateDosen(rawPin) {
 }
 
 function normalizePin(pin) {
-  return String(pin == null ? '' : pin).replace(/\s+/g, '')
+  // Dipotong di PIN_LENGTH, jadi HP yang masih menyimpan PIN 6 digit lama tetap bisa submit.
+  return String(pin == null ? '' : pin).replace(/\s+/g, '').slice(0, PIN_LENGTH)
 }
 
 function weightedScore(scores) {
@@ -365,14 +367,14 @@ function getDosenSheet() {
     const rows = seed.map((d, i) => {
       let pin
       do {
-        pin = String(Math.floor(100000 + Math.random() * 900000))
+        pin = String(Math.floor(1000 + Math.random() * 9000))
       } while (used[pin])
       used[pin] = true
       return [`D${String(i + 1).padStart(2, '0')}`, d[0], d[1], d[2], pin]
     })
     sheet.getRange(2, 1, rows.length, 5).setValues(rows)
     sheet.setFrozenRows(1)
-    sheet.getRange('G1').setValue('Ganti nama/PIN langsung di sini. Setelah menambah/menghapus dosen: menu TMD → Bangun ulang rekap dosen.')
+    sheet.getRange('G1').setValue('Ganti nama/PIN langsung di sini (PIN maksimal 4 digit). Setelah menambah/menghapus dosen: menu TMD → Bangun ulang rekap dosen.')
     sheet.autoResizeColumns(1, 5)
   }
   return sheet

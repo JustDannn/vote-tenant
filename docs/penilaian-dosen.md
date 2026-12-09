@@ -36,7 +36,7 @@ Semua request: `POST`, header `Content-Type: text/plain;charset=utf-8`, body JSO
 
 ### `dosenLogin`
 
-Request: `{ "action": "dosenLogin", "pin": "123456" }`
+Request: `{ "action": "dosenLogin", "pin": "1234" }`
 
 Response sukses:
 
@@ -60,7 +60,7 @@ Response gagal: `{ "success": false, "message": "PIN salah." }`. Kalau terlalu b
 Request:
 
 ```json
-{ "action": "dosenSubmit", "pin": "123456", "tenantId": "T05", "scores": [4,5,3,4,4,5,3,4,5,4], "catatan": "opsional, maks 500 karakter" }
+{ "action": "dosenSubmit", "pin": "1234", "tenantId": "T05", "scores": [4,5,3,4,4,5,3,4,5,4], "catatan": "opsional, maks 500 karakter" }
 ```
 
 - `scores`: tepat 10 bilangan bulat 1–5, urutan sesuai rubrik.
@@ -76,11 +76,13 @@ Response sukses:
 
 ## Google Sheet
 
-- `Dosen` — kolom `dosen_id | nama | nip | prodi | pin`. Dibuat otomatis dari `DOSEN_SEED` di `Seed.gs` (tanpa seed: 5 placeholder "Dosen 1".."Dosen 5"), `dosen_id` D01.., PIN acak 6 digit unik. Ganti nama/PIN langsung di sheet; tidak perlu redeploy.
+- `Dosen` — kolom `dosen_id | nama | nip | prodi | pin`. Dibuat otomatis dari `DOSEN_SEED` di `Seed.gs` (tanpa seed: 5 placeholder "Dosen 1".."Dosen 5"), `dosen_id` D01.., PIN acak 4 digit unik (maksimal 4 digit; karakter setelahnya diabaikan). Ganti nama/PIN langsung di sheet; tidak perlu redeploy.
 - `Penilaian` — data mentah, satu baris per (dosen, tenant): `updated_at | dosen_id | nama_dosen | tenant_id | nama_tenant | s1..s10 | skor_berbobot | catatan`.
 - `Rekap Dosen` — satu baris per tenant: skor berbobot tiap dosen (kosong kalau belum), jumlah dosen yang sudah menilai, rata-rata, peringkat.
 - `Progress Dosen` — ringkasan per dosen (sudah / belum / persen / daftar tenant yang belum dinilai) + matriks tenant × dosen (✓ hijau / kosong merah).
+- `Grafik Dosen` — Top 10 tenant menurut dosen + progres tiap dosen. `Grafik Favorit` — Top 10 vote pengunjung. Keduanya update otomatis; menu **TMD → Bangun ulang grafik** kalau chart terhapus.
 - Menu Sheet **TMD → Bangun ulang rekap dosen** setelah menambah/menghapus baris dosen.
+- Locale Sheet = Indonesia: rumus di `Code.gs` wajib pakai `;`, bukan `,` atau `{}`.
 
 ## Halaman web `/dosen`
 

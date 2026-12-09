@@ -29,7 +29,7 @@
           Booth yang akan dinilai: <strong>{{ queryTenant.tenant_id }} — {{ queryTenant.nama_tenant }}</strong>
         </p>
         <p class="auth-desc">
-          Masukkan 6 digit PIN dosen pengampu untuk membuka daftar tenant dan lembar penilaian.
+          Masukkan 4 digit PIN dosen pengampu untuk membuka daftar tenant dan lembar penilaian.
         </p>
 
         <form class="pin-form" @submit.prevent="handlePinSubmit">
@@ -42,7 +42,8 @@
               inputmode="numeric"
               pattern="[0-9]*"
               autocomplete="one-time-code"
-              placeholder="Contoh: 123456"
+              placeholder="Contoh: 1234"
+              maxlength="4"
               class="pin-input"
               :disabled="isLoggingIn"
               required
